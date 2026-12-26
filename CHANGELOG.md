@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Tech & Compatibility** (`IStoreBrowseService/GetItems/v1`, 50-item batching): Steam Deck compatibility, Controller support (Xbox/DualSense), Family Sharing, Steam Cloud, Achievements, Workshop, Trading Cards, HDR, and VAC anti-cheat detection.
   - **Live Player Count** (`ISteamUserStats/GetNumberOfCurrentPlayers/v1`): Real-time concurrent player count with configurable low-player warning threshold.
   - **Local Steam Workshop Mods**: Reads installed `appworkshop_*.acf` manifests across all Steam library folders and batch-resolves mod titles/update timestamps via `ISteamRemoteStorage/GetPublishedFileDetails/v1`.
+### Changed
+- **Upgraded `NiteSteam_NiteSteamBadges` Pill Bar**: Restyled the embeddable badge control to match `NiteSteamHubControl`'s sleek dark glass pills with full DE/EN localization, semantic Steam Deck status colors (`✓ Verified`, `⚠ Playable`, `✕ Unsupported`), live updates via `NiteSteamDatabase.GameDataUpdated`, and automatic on-demand background loading for unscanned Steam games.
+
 ### Fixed
 - **Reviews Reliability (`IStoreBrowseService`)**: Added `include_reviews: true` to the 50-item `IStoreBrowseService/GetItems/v1` batch call so localized all-time & local review scores always populate even when `store.steampowered.com/appreviews` redirects (HTTP 302).
 - **Strict Patch Notes Filtering & Clean BBCode Formatting**: Filtered `FetchNewsAsync` to Steam's `patchnotes` tag and changelog title patterns (excluding playtest feedback, contests, sales, and generic devblogs) and converted BBCode paragraph/bullet tags into clean line breaks.

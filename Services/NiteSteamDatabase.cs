@@ -24,6 +24,8 @@ namespace NiteSteam.Services
         private readonly object _fileLock = new object();
         private readonly ConcurrentDictionary<Guid, SteamGameData> _items = new ConcurrentDictionary<Guid, SteamGameData>();
 
+        public event Action<Guid> GameDataUpdated;
+
         public NiteSteamDatabase(IPlayniteAPI api, SteamApiService steamApi, string userDataPath)
         {
             _api = api;
@@ -212,6 +214,7 @@ namespace NiteSteam.Services
             await Task.WhenAll(tasks).ConfigureAwait(false);
             ComputeNewPatchFlag(game, data);
             Save();
+            GameDataUpdated?.Invoke(game.Id);
 
             if (settings.SyncPlayniteTags)
             {
