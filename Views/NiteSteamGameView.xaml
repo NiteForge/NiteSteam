@@ -1,0 +1,237 @@
+<UserControl x:Class="NiteSteam.Views.NiteSteamGameView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#101218"
+             Foreground="#F1F5F9"
+             FontFamily="Segoe UI">
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="CardBg" Color="#181C25" />
+        <SolidColorBrush x:Key="CardAltBg" Color="#202634" />
+        <SolidColorBrush x:Key="CardBorder" Color="#2A3142" />
+        <SolidColorBrush x:Key="AccentGold" Color="#E0B44C" />
+        <SolidColorBrush x:Key="TextMuted" Color="#94A3B8" />
+        <Style x:Key="PillBorder" TargetType="Border">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Background" Value="#202634" />
+            <Setter Property="BorderBrush" Value="#2A3142" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock x:Name="GameTitleText" FontSize="22" FontWeight="Bold" Foreground="#F1F5F9" Text="NiteSteam Hub" />
+                <TextBlock x:Name="GameSubtitleText" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" Text="Loading Steam data..." />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="RefreshButton" Content="Refresh Now" Padding="14,6" Margin="0,0,8,0"
+                        Background="#202634" Foreground="#F1F5F9" BorderBrush="#E0B44C" Click="RefreshButton_Click" />
+                <Button x:Name="OpenStoreButton" Content="Open Steam Store" Padding="14,6"
+                        Background="#202634" Foreground="#E0B44C" BorderBrush="#2A3142" Click="OpenStoreButton_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Summary Pill Strip -->
+        <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+            <Border x:Name="ReviewPill" Style="{StaticResource PillBorder}">
+                <TextBlock x:Name="ReviewPillText" FontWeight="SemiBold" Text="Reviews: —" />
+            </Border>
+            <Border x:Name="PlayersPill" Style="{StaticResource PillBorder}">
+                <TextBlock x:Name="PlayersPillText" FontWeight="SemiBold" Foreground="#38BDF8" Text="Live Players: —" />
+            </Border>
+            <Border x:Name="DeckPill" Style="{StaticResource PillBorder}">
+                <TextBlock x:Name="DeckPillText" FontWeight="SemiBold" Foreground="#34D399" Text="Steam Deck: —" />
+            </Border>
+            <Border x:Name="WorkshopPill" Style="{StaticResource PillBorder}">
+                <TextBlock x:Name="WorkshopPillText" FontWeight="SemiBold" Foreground="#E0B44C" Text="Workshop Mods: —" />
+            </Border>
+            <Border x:Name="NewPatchPill" Style="{StaticResource PillBorder}" Background="#14332A" BorderBrush="#34D399" Visibility="Collapsed">
+                <TextBlock FontWeight="SemiBold" Foreground="#34D399" Text="NEW PATCH AVAILABLE" />
+            </Border>
+        </WrapPanel>
+
+        <!-- Main Tabbed Content -->
+        <TabControl Grid.Row="2" Background="#141821" BorderBrush="#2A3142">
+            <!-- Tab 1: Overview & Tech -->
+            <TabItem Header="Overview &amp; Tech">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <UniformGrid Columns="3" Margin="0,0,0,12">
+                            <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,8,8">
+                                <StackPanel>
+                                    <TextBlock Text="STEAM DECK" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="TechDeckText" FontSize="16" FontWeight="Bold" Margin="0,4,0,0" Text="—" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4,0,4,8">
+                                <StackPanel>
+                                    <TextBlock Text="CONTROLLER" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="TechControllerText" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" Text="—" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="8,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="FAMILY SHARING" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="TechFamilyText" FontSize="16" FontWeight="Bold" Margin="0,4,0,0" Text="—" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock Text="STEAM CLOUD" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="TechCloudText" FontSize="16" FontWeight="Bold" Margin="0,4,0,0" Text="—" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4,0,4,0">
+                                <StackPanel>
+                                    <TextBlock Text="FEATURES" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="TechFeaturesText" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" Text="—" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="8,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="ANTI-CHEAT / MULTIPLAYER" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="TechCategoriesText" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" Text="—" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="STEAM SUMMARY" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                <TextBlock x:Name="TechDescriptionText" TextWrapping="Wrap" Foreground="#CBD5E1" LineHeight="20" Text="No metadata loaded yet." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 2: Patch Notes & News -->
+            <TabItem Header="Patch Notes &amp; News">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <TextBlock x:Name="NewsEmptyText" Text="No Steam patch notes or announcements found." Foreground="{StaticResource TextMuted}" Visibility="Collapsed" />
+                        <ItemsControl x:Name="NewsList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
+                                        <StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" Foreground="#F1F5F9" TextWrapping="Wrap" />
+                                                <Button Grid.Column="1" Content="Open" Tag="{Binding Url}" Padding="10,3" Margin="10,0,0,0"
+                                                        Background="#202634" Foreground="#E0B44C" BorderBrush="#2A3142" Click="OpenLinkButton_Click" />
+                                            </Grid>
+                                            <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,3,0,8">
+                                                <Run Text="{Binding PublishedLocalDisplay, Mode=OneWay}" />
+                                                <Run Text="  ·  " />
+                                                <Run Text="{Binding FeedLabel, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Contents}" TextWrapping="Wrap" Foreground="#CBD5E1" LineHeight="19" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 3: Reviews & Trend -->
+            <TabItem Header="Reviews &amp; Trend">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <Border x:Name="TrendWarningBanner" Background="#3B1D22" BorderBrush="#F87171" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12" Visibility="Collapsed">
+                            <TextBlock x:Name="TrendWarningText" Foreground="#FCA5A5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        </Border>
+
+                        <UniformGrid Columns="2" Margin="0,0,0,12">
+                            <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,6,0">
+                                <StackPanel>
+                                    <TextBlock Text="ALL-TIME REVIEWS" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="OverallReviewScoreText" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" Text="—" />
+                                    <TextBlock x:Name="OverallReviewCountsText" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,4,0,0" Text="—" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="6,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="RECENT (LAST 30 DAYS)" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="RecentReviewScoreText" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" Text="—" />
+                                    <TextBlock x:Name="RecentReviewCountsText" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,4,0,0" Text="—" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <TextBlock Text="TOP HELPFUL REVIEWS" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" Margin="0,4,0,8" />
+                        <ItemsControl x:Name="ReviewsList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding MetaDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="#E0B44C" Margin="0,0,0,6" />
+                                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="#CBD5E1" LineHeight="19" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 4: Workshop Mods -->
+            <TabItem Header="Workshop Mods">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,12">
+                            <TextBlock x:Name="WorkshopSummaryText" FontSize="14" FontWeight="SemiBold" Text="No local Steam Workshop mods detected for this game." />
+                        </Border>
+                        <ItemsControl x:Name="WorkshopList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                                                <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0">
+                                                    <Run Text="ID: " />
+                                                    <Run Text="{Binding PublishedFileId, Mode=OneWay}" />
+                                                    <Run Text="  ·  Updated: " />
+                                                    <Run Text="{Binding UpdatedDisplay, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding SizeDisplay}" VerticalAlignment="Center" Foreground="#38BDF8" FontWeight="SemiBold" Margin="12,0" />
+                                            <Button Grid.Column="2" Content="Workshop" Tag="{Binding Url}" Padding="10,4"
+                                                    Background="#202634" Foreground="#E0B44C" BorderBrush="#2A3142" Click="OpenLinkButton_Click" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

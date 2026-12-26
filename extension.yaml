@@ -1,0 +1,16 @@
+Id: goover_NiteSteam_Plugin
+Name: NiteSteam
+Author: gOOvER
+Version: 1.0.0
+Module: NiteSteam.dll
+Type: GenericPlugin
+Icon: icon.png
+Links:
+  - Name: Website
+    Url: https://niteforge.dev
+  - Name: GitHub
+    Url: https://github.com/NiteForge/NiteSteam
+  - Name: Issues
+    Url: https://github.com/NiteForge/NiteSteam/issues
+  - Name: Ko-fi
+    Url: https://ko-fi.com/goover

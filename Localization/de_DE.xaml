@@ -1,0 +1,12 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:String x:Key="LOCNiteSteamTitle">NiteSteam</sys:String>
+    <sys:String x:Key="LOCNiteSteamOpenHub">NiteSteam Hub öffnen</sys:String>
+    <sys:String x:Key="LOCNiteSteamRefreshSelected">Steam-Daten aktualisieren</sys:String>
+    <sys:String x:Key="LOCNiteSteamRefreshInstalled">Alle installierten Steam-Spiele scannen</sys:String>
+    <sys:String x:Key="LOCNiteSteamRefreshAll">Gesamte Steam-Bibliothek scannen</sys:String>
+    <sys:String x:Key="LOCNiteSteamSyncTags">Steam-Tags mit Playnite synchronisieren</sys:String>
+    <sys:String x:Key="LOCNiteSteamClearCache">NiteSteam-Cache leeren</sys:String>
+    <sys:String x:Key="LOCNiteSteamNewPatchNotify">Neuer Steam-Patch für {0}: {1}</sys:String>
+</ResourceDictionary>
