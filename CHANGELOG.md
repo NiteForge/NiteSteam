@@ -20,5 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Upgraded `NiteSteam_NiteSteamBadges` Pill Bar**: Restyled the embeddable badge control to match `NiteSteamHubControl`'s sleek dark glass pills with full DE/EN localization, semantic Steam Deck status colors (`✓ Verified`, `⚠ Playable`, `✕ Unsupported`), live updates via `NiteSteamDatabase.GameDataUpdated`, and automatic on-demand background loading for unscanned Steam games.
 
 ### Fixed
+- **Prevent Repeated Startup Patch Notifications**: Persisted `LastNotifiedNewsGid` and updated cached news in `OnApplicationStarted` so each new patch is only notified once (and ignored if older than 30 days), even after dismissing notifications and restarting Playnite.
 - **Reviews Reliability (`IStoreBrowseService`)**: Added `include_reviews: true` to the 50-item `IStoreBrowseService/GetItems/v1` batch call so localized all-time & local review scores always populate even when `store.steampowered.com/appreviews` redirects (HTTP 302).
 - **Strict Patch Notes Filtering & Clean BBCode Formatting**: Filtered `FetchNewsAsync` to Steam's `patchnotes` tag and changelog title patterns (excluding playtest feedback, contests, sales, and generic devblogs) and converted BBCode paragraph/bullet tags into clean line breaks.

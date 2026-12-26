@@ -21,6 +21,7 @@ namespace NiteSteam.Models
         // Module 1: Patch Notes & News
         public List<SteamNewsItem> News { get; set; } = new List<SteamNewsItem>();
         public DateTime? LastNewsUpdatedUtc { get; set; }
+        public string LastNotifiedNewsGid { get; set; } = string.Empty;
 
         // Module 2: Reviews & Trend
         public SteamReviewSummary Reviews { get; set; }

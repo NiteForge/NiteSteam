@@ -235,19 +235,29 @@ namespace NiteSteam
                         .Take(20)
                         .ToList();
 
+                    bool anyUpdated = false;
+                    DateTime recentCutoffUtc = DateTime.UtcNow.AddDays(-30);
+
                     foreach (Game game in installedSteam)
                     {
                         if (!NiteSteamDatabase.TryGetSteamAppId(game, out uint appId))
                             continue;
 
                         SteamGameData cached = Database.GetCached(game.Id);
-                        string prevGid = cached?.News?.FirstOrDefault()?.Gid;
-                        List<SteamNewsItem> latestNews = await SteamApi.FetchNewsAsync(appId, 3).ConfigureAwait(false);
-                        SteamNewsItem newest = latestNews?.FirstOrDefault();
-                        if (newest == null)
+                        if (cached == null)
                             continue;
 
-                        if (!string.IsNullOrEmpty(prevGid) && !string.Equals(prevGid, newest.Gid, StringComparison.Ordinal))
+                        string prevGid = cached.News?.FirstOrDefault()?.Gid;
+                        List<SteamNewsItem> latestNews = await SteamApi.FetchNewsAsync(appId, 3).ConfigureAwait(false);
+                        SteamNewsItem newest = latestNews?.FirstOrDefault();
+                        if (newest == null || string.IsNullOrEmpty(newest.Gid))
+                            continue;
+
+                        bool isNewGid = !string.IsNullOrEmpty(prevGid) &&
+                                        !string.Equals(prevGid, newest.Gid, StringComparison.Ordinal);
+                        bool alreadyNotified = string.Equals(cached.LastNotifiedNewsGid, newest.Gid, StringComparison.Ordinal);
+
+                        if (isNewGid && !alreadyNotified && newest.PublishedUtc >= recentCutoffUtc)
                         {
                             string msg = string.Format(
                                 ResourceProvider.GetString("LOCNiteSteamNewPatchNotify") ?? "New Steam patch available for {0}: {1}",
@@ -255,11 +265,25 @@ namespace NiteSteam
                                 newest.Title);
 
                             PlayniteApi.Notifications.Add(new NotificationMessage(
-                                $"nitesteam-patch-{game.Id}",
+                                $"nitesteam-patch-{game.Id}-{newest.Gid}",
                                 msg,
                                 NotificationType.Info,
                                 () => OpenGameHubWindow(game)));
                         }
+
+                        if (!string.Equals(cached.LastNotifiedNewsGid, newest.Gid, StringComparison.Ordinal) ||
+                            !string.Equals(prevGid, newest.Gid, StringComparison.Ordinal))
+                        {
+                            cached.LastNotifiedNewsGid = newest.Gid;
+                            cached.News = latestNews;
+                            cached.LastNewsUpdatedUtc = DateTime.UtcNow;
+                            anyUpdated = true;
+                        }
+                    }
+
+                    if (anyUpdated)
+                    {
+                        Database.Save();
                     }
                 }
                 catch
