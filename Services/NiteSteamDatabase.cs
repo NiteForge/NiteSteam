@@ -147,15 +147,24 @@ namespace NiteSteam.Services
 
             var tasks = new List<Task>();
 
-            if (settings.EnableTechCheck && (force || data.Tech == null || !data.LastTechUpdatedUtc.HasValue || (now - data.LastTechUpdatedUtc.Value) > TimeSpan.FromDays(7)))
+            if ((settings.EnableTechCheck || settings.EnableReviews) &&
+                (force || data.Tech == null || data.Reviews == null || !data.LastTechUpdatedUtc.HasValue || (now - data.LastTechUpdatedUtc.Value) > TimeSpan.FromDays(7)))
             {
                 tasks.Add(Task.Run(async () =>
                 {
-                    Dictionary<uint, SteamTechInfo> batch = await _steamApi.FetchTechBatchAsync(new[] { appId }, steamLang, ct).ConfigureAwait(false);
-                    if (batch.TryGetValue(appId, out SteamTechInfo tech))
+                    Dictionary<uint, SteamApiService.StoreBrowseBatchResult> batch = await _steamApi.FetchStoreBrowseBatchAsync(new[] { appId }, steamLang, ct).ConfigureAwait(false);
+                    if (batch.TryGetValue(appId, out SteamApiService.StoreBrowseBatchResult res))
                     {
-                        data.Tech = tech;
-                        data.LastTechUpdatedUtc = DateTime.UtcNow;
+                        if (settings.EnableTechCheck && res.Tech != null)
+                        {
+                            data.Tech = res.Tech;
+                            data.LastTechUpdatedUtc = DateTime.UtcNow;
+                        }
+                        if (settings.EnableReviews && res.ReviewSummary != null && data.Reviews == null)
+                        {
+                            data.Reviews = res.ReviewSummary;
+                            data.LastReviewsUpdatedUtc = DateTime.UtcNow;
+                        }
                     }
                 }, ct));
             }
@@ -242,25 +251,25 @@ namespace NiteSteam.Services
                 args.ProgressMaxValue = targets.Count;
                 CancellationToken ct = args.CancelToken;
 
-                // Phase 1: Ultra-fast 50-item batch Tech Check for ALL target games upfront
-                if (settings.EnableTechCheck)
+                // Phase 1: Ultra-fast 50-item batch Tech + Reviews Summary for ALL target games upfront
+                if (settings.EnableTechCheck || settings.EnableReviews)
                 {
-                    args.Text = $"NiteSteam — Fetching Tech & Deck info (batching {targets.Count} games)...";
+                    args.Text = $"NiteSteam — Fetching Tech, Deck & Review scores (batching {targets.Count} games)...";
                     DateTime now = DateTime.UtcNow;
-                    List<uint> needTech = targets
-                        .Where(t => force || !_items.TryGetValue(t.Game.Id, out SteamGameData existing) || existing.Tech == null || !existing.LastTechUpdatedUtc.HasValue || (now - existing.LastTechUpdatedUtc.Value) > TimeSpan.FromDays(7))
+                    List<uint> needBrowse = targets
+                        .Where(t => force || !_items.TryGetValue(t.Game.Id, out SteamGameData existing) || existing.Tech == null || existing.Reviews == null || !existing.LastTechUpdatedUtc.HasValue || (now - existing.LastTechUpdatedUtc.Value) > TimeSpan.FromDays(7))
                         .Select(t => t.AppId)
                         .Distinct()
                         .ToList();
 
-                    if (needTech.Count > 0)
+                    if (needBrowse.Count > 0)
                     {
                         try
                         {
-                            Dictionary<uint, SteamTechInfo> techMap = _steamApi.FetchTechBatchAsync(needTech, steamLang, ct).GetAwaiter().GetResult();
+                            Dictionary<uint, SteamApiService.StoreBrowseBatchResult> browseMap = _steamApi.FetchStoreBrowseBatchAsync(needBrowse, steamLang, ct).GetAwaiter().GetResult();
                             foreach (var t in targets)
                             {
-                                if (techMap.TryGetValue(t.AppId, out SteamTechInfo tech))
+                                if (browseMap.TryGetValue(t.AppId, out SteamApiService.StoreBrowseBatchResult res))
                                 {
                                     SteamGameData entry = _items.GetOrAdd(t.Game.Id, _ => new SteamGameData
                                     {
@@ -268,8 +277,16 @@ namespace NiteSteam.Services
                                         SteamAppId = t.AppId,
                                         GameName = t.Game.Name ?? string.Empty
                                     });
-                                    entry.Tech = tech;
-                                    entry.LastTechUpdatedUtc = DateTime.UtcNow;
+                                    if (settings.EnableTechCheck && res.Tech != null)
+                                    {
+                                        entry.Tech = res.Tech;
+                                        entry.LastTechUpdatedUtc = DateTime.UtcNow;
+                                    }
+                                    if (settings.EnableReviews && res.ReviewSummary != null)
+                                    {
+                                        entry.Reviews = res.ReviewSummary;
+                                        entry.LastReviewsUpdatedUtc = DateTime.UtcNow;
+                                    }
                                 }
                             }
                         }

@@ -21,10 +21,14 @@ namespace NiteSteam.Services
         private static readonly HttpClient Http = CreateHttpClient();
 
         private static readonly Regex HtmlTagRegex = new Regex("<.*?>", RegexOptions.Compiled | RegexOptions.Singleline);
+        private static readonly Regex BbBlockBreakRegex = new Regex(@"\[(?:/p|/h[1-6]|/div|/quote|/list|br\s*/?|hr\s*/?)\]", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex BbBulletRegex = new Regex(@"\[\*\]", RegexOptions.Compiled);
         private static readonly Regex BbCodeRegex = new Regex(@"\[/?[a-zA-Z0-9_*=:/.\-\s""']+\]", RegexOptions.Compiled);
         private static readonly Regex MultiWhitespaceRegex = new Regex(@"[ \t]{2,}", RegexOptions.Compiled);
         private static readonly Regex MultiNewlineRegex = new Regex(@"(\r?\n){3,}", RegexOptions.Compiled);
         private static readonly Regex LibraryPathRegex = new Regex(@"""path""\s+""([^""]+)""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex PatchTitleIncludeRegex = new Regex(@"\b(patch|update|hotfix|changelog|change\s*log|release\s*notes|bug\s*fix|fixes|build\s*\d|v\d+\.\d+|version\s*\d)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex PatchTitleExcludeRegex = new Regex(@"\b(playtest\s*feedback|creator\s*program|contest|giveaway|merch|livestream|dev\s*blog|roadmap|soundtrack|sale|discount|support\s*ends|free\s*weekend)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static HttpClient CreateHttpClient()
         {
@@ -59,16 +63,22 @@ namespace NiteSteam.Services
             return "english";
         }
 
+        public sealed class StoreBrowseBatchResult
+        {
+            public SteamTechInfo Tech { get; set; }
+            public SteamReviewSummary ReviewSummary { get; set; }
+        }
+
         /// <summary>
-        /// Module 3: Batch-fetch Tech &amp; Compatibility metadata (Steam Deck, Controller, Family Sharing, Cloud, Workshop, etc.)
+        /// Module 2 &amp; 3: Batch-fetch Tech/Compatibility AND localized Review Summary
         /// for up to 50 Steam AppIDs per single HTTP request via Valve's IStoreBrowseService/GetItems/v1.
         /// </summary>
-        public async Task<Dictionary<uint, SteamTechInfo>> FetchTechBatchAsync(
+        public async Task<Dictionary<uint, StoreBrowseBatchResult>> FetchStoreBrowseBatchAsync(
             IEnumerable<uint> appIds,
             string steamLanguage,
             CancellationToken ct = default)
         {
-            var results = new Dictionary<uint, SteamTechInfo>();
+            var results = new Dictionary<uint, StoreBrowseBatchResult>();
             List<uint> distinctIds = appIds?.Where(x => x > 0).Distinct().ToList() ?? new List<uint>();
             if (distinctIds.Count == 0)
                 return results;
@@ -87,7 +97,7 @@ namespace NiteSteam.Services
                 try
                 {
                     string idsJson = string.Join(",", chunk.Select(id => $"{{\"appid\":{id}}}"));
-                    string inputJson = $"{{\"ids\":[{idsJson}],\"context\":{{\"language\":\"{steamLanguage}\",\"country_code\":\"{countryCode}\"}},\"data_request\":{{\"include_assets\":true,\"include_basic_info\":true,\"include_platforms\":true}}}}";
+                    string inputJson = $"{{\"ids\":[{idsJson}],\"context\":{{\"language\":\"{steamLanguage}\",\"country_code\":\"{countryCode}\"}},\"data_request\":{{\"include_assets\":true,\"include_basic_info\":true,\"include_platforms\":true,\"include_reviews\":true}}}}";
                     string url = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + Uri.EscapeDataString(inputJson);
 
                     using (HttpResponseMessage resp = await Http.GetAsync(url, ct).ConfigureAwait(false))
@@ -107,8 +117,11 @@ namespace NiteSteam.Services
                             if (appId == 0)
                                 continue;
 
-                            var info = ParseTechItem(token);
-                            results[appId] = info;
+                            results[appId] = new StoreBrowseBatchResult
+                            {
+                                Tech = ParseTechItem(token),
+                                ReviewSummary = ParseBrowseReviews(token["reviews"])
+                            };
                         }
                     }
                 }
@@ -123,6 +136,39 @@ namespace NiteSteam.Services
             }
 
             return results;
+        }
+
+        private static SteamReviewSummary ParseBrowseReviews(JToken reviewsToken)
+        {
+            JToken overall = reviewsToken?["summary_filtered"] ?? reviewsToken?["summary_unfiltered"];
+            if (overall == null)
+                return null;
+
+            int total = overall["review_count"]?.Value<int>() ?? 0;
+            int pct = overall["percent_positive"]?.Value<int>() ?? 0;
+            int pos = total > 0 ? (int)Math.Round(total * pct / 100.0) : 0;
+
+            var summary = new SteamReviewSummary
+            {
+                TotalReviews = total,
+                TotalPositive = pos,
+                TotalNegative = Math.Max(0, total - pos),
+                ScoreDescription = overall["review_score_label"]?.Value<string>() ?? string.Empty
+            };
+
+            JToken langSpec = reviewsToken?["summary_language_specific"];
+            int langTotal = langSpec?["review_count"]?.Value<int>() ?? 0;
+            if (langTotal >= 10)
+            {
+                int langPct = langSpec["percent_positive"]?.Value<int>() ?? 0;
+                int langPos = (int)Math.Round(langTotal * langPct / 100.0);
+                summary.RecentTotal = langTotal;
+                summary.RecentPositive = langPos;
+                summary.RecentNegative = Math.Max(0, langTotal - langPos);
+                summary.RecentScoreDescription = (langSpec["review_score_label"]?.Value<string>() ?? string.Empty) + " (Local)";
+            }
+
+            return summary;
         }
 
         private static SteamTechInfo ParseTechItem(JToken token)
@@ -201,20 +247,23 @@ namespace NiteSteam.Services
         }
 
         /// <summary>
-        /// Module 1: Fetch latest Steam Patch Notes &amp; Announcements via ISteamNews/GetNewsForApp/v2.
+        /// Module 1: Fetch real Steam Patch Notes &amp; Changelogs via ISteamNews/GetNewsForApp/v2 (strictly filtered to patchnotes).
         /// </summary>
         public async Task<List<SteamNewsItem>> FetchNewsAsync(uint appId, int count = 8, CancellationToken ct = default)
         {
             var list = new List<SteamNewsItem>();
             try
             {
-                string url = $"https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid={appId}&count={count}&maxlength=800&feeds=steam_community_announcements";
-                JArray items = await GetNewsArrayAsync(url, ct).ConfigureAwait(false);
+                int fetchCount = Math.Min(30, Math.Max(count * 3, 15));
+                string taggedUrl = $"https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid={appId}&count={fetchCount}&maxlength=1200&feeds=steam_community_announcements&tags=patchnotes";
+                JArray items = await GetNewsArrayAsync(taggedUrl, ct).ConfigureAwait(false);
 
-                // Fallback to all feeds if the game has no community announcements
+                // If developer didn't use Steam's patchnotes tag, fetch announcements and filter strictly by patch-note titles
+                bool usedUntaggedFallback = false;
                 if (items == null || items.Count == 0)
                 {
-                    string fallbackUrl = $"https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid={appId}&count={count}&maxlength=800";
+                    usedUntaggedFallback = true;
+                    string fallbackUrl = $"https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid={appId}&count={fetchCount}&maxlength=1200&feeds=steam_community_announcements";
                     items = await GetNewsArrayAsync(fallbackUrl, ct).ConfigureAwait(false);
                 }
 
@@ -223,17 +272,33 @@ namespace NiteSteam.Services
 
                 foreach (JToken item in items)
                 {
+                    string title = item["title"]?.Value<string>() ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(title))
+                        continue;
+
+                    if (PatchTitleExcludeRegex.IsMatch(title))
+                        continue;
+
+                    bool hasPatchTag = item["tags"] is JArray tagsArr &&
+                        tagsArr.Any(t => string.Equals(t.Value<string>(), "patchnotes", StringComparison.OrdinalIgnoreCase));
+
+                    if (usedUntaggedFallback && !hasPatchTag && !PatchTitleIncludeRegex.IsMatch(title))
+                        continue;
+
                     long unix = item["date"]?.Value<long>() ?? 0;
                     list.Add(new SteamNewsItem
                     {
                         Gid = item["gid"]?.Value<string>() ?? string.Empty,
-                        Title = item["title"]?.Value<string>() ?? "Update",
+                        Title = title,
                         Url = item["url"]?.Value<string>() ?? $"https://store.steampowered.com/news/app/{appId}",
                         Author = item["author"]?.Value<string>() ?? string.Empty,
-                        FeedLabel = item["feedlabel"]?.Value<string>() ?? "Steam News",
+                        FeedLabel = hasPatchTag ? "Patch Notes" : (item["feedlabel"]?.Value<string>() ?? "Update"),
                         Contents = CleanText(item["contents"]?.Value<string>() ?? string.Empty),
                         PublishedUtc = unix > 0 ? DateTimeOffset.FromUnixTimeSeconds(unix).UtcDateTime : DateTime.UtcNow
                     });
+
+                    if (list.Count >= count)
+                        break;
                 }
             }
             catch (OperationCanceledException)
@@ -575,6 +640,8 @@ namespace NiteSteam.Services
                 return string.Empty;
 
             string cleaned = WebUtility.HtmlDecode(raw);
+            cleaned = BbBlockBreakRegex.Replace(cleaned, "\n");
+            cleaned = BbBulletRegex.Replace(cleaned, "\n• ");
             cleaned = HtmlTagRegex.Replace(cleaned, " ");
             cleaned = BbCodeRegex.Replace(cleaned, string.Empty);
             cleaned = MultiWhitespaceRegex.Replace(cleaned, " ");
