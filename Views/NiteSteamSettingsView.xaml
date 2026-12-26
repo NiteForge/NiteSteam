@@ -23,7 +23,8 @@
                         <CheckBox Content="Reviews, 30-Day Trend &amp; Top User Reviews" IsChecked="{Binding Settings.EnableReviews}" Margin="0,0,0,8" />
                         <CheckBox Content="Tech &amp; Compatibility (Deck, Controller, Family Sharing, Cloud)" IsChecked="{Binding Settings.EnableTechCheck}" Margin="0,0,0,8" />
                         <CheckBox Content="Live Concurrent Player Count" IsChecked="{Binding Settings.EnableLivePlayers}" Margin="0,0,0,8" />
-                        <CheckBox Content="Local Steam Workshop Mods Overview" IsChecked="{Binding Settings.EnableWorkshopMods}" Margin="0,0,0,4" />
+                        <CheckBox Content="Local Steam Workshop Mods Overview" IsChecked="{Binding Settings.EnableWorkshopMods}" Margin="0,0,0,8" />
+                        <CheckBox Content="Steam Screenshots &amp; Trailers Gallery" IsChecked="{Binding Settings.EnableMedia}" Margin="0,0,0,4" />
                     </StackPanel>
                 </Border>
 

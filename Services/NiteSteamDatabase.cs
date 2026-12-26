@@ -149,8 +149,8 @@ namespace NiteSteam.Services
 
             var tasks = new List<Task>();
 
-            if ((settings.EnableTechCheck || settings.EnableReviews) &&
-                (force || data.Tech == null || data.Reviews == null || !data.LastTechUpdatedUtc.HasValue || (now - data.LastTechUpdatedUtc.Value) > TimeSpan.FromDays(7)))
+            if ((settings.EnableTechCheck || settings.EnableReviews || settings.EnableMedia) &&
+                (force || data.Tech == null || data.Reviews == null || (settings.EnableMedia && data.Media == null) || !data.LastTechUpdatedUtc.HasValue || (now - data.LastTechUpdatedUtc.Value) > TimeSpan.FromDays(7)))
             {
                 tasks.Add(Task.Run(async () =>
                 {
@@ -166,6 +166,10 @@ namespace NiteSteam.Services
                         {
                             data.Reviews = res.ReviewSummary;
                             data.LastReviewsUpdatedUtc = DateTime.UtcNow;
+                        }
+                        if (settings.EnableMedia && res.Media != null)
+                        {
+                            data.Media = res.Media;
                         }
                     }
                 }, ct));
@@ -254,13 +258,13 @@ namespace NiteSteam.Services
                 args.ProgressMaxValue = targets.Count;
                 CancellationToken ct = args.CancelToken;
 
-                // Phase 1: Ultra-fast 50-item batch Tech + Reviews Summary for ALL target games upfront
-                if (settings.EnableTechCheck || settings.EnableReviews)
+                // Phase 1: Ultra-fast 50-item batch Tech + Reviews Summary + Media for ALL target games upfront
+                if (settings.EnableTechCheck || settings.EnableReviews || settings.EnableMedia)
                 {
-                    args.Text = $"NiteSteam — Fetching Tech, Deck & Review scores (batching {targets.Count} games)...";
+                    args.Text = $"NiteSteam — Fetching Tech, Deck, Media & Review scores (batching {targets.Count} games)...";
                     DateTime now = DateTime.UtcNow;
                     List<uint> needBrowse = targets
-                        .Where(t => force || !_items.TryGetValue(t.Game.Id, out SteamGameData existing) || existing.Tech == null || existing.Reviews == null || !existing.LastTechUpdatedUtc.HasValue || (now - existing.LastTechUpdatedUtc.Value) > TimeSpan.FromDays(7))
+                        .Where(t => force || !_items.TryGetValue(t.Game.Id, out SteamGameData existing) || existing.Tech == null || existing.Reviews == null || (settings.EnableMedia && existing.Media == null) || !existing.LastTechUpdatedUtc.HasValue || (now - existing.LastTechUpdatedUtc.Value) > TimeSpan.FromDays(7))
                         .Select(t => t.AppId)
                         .Distinct()
                         .ToList();
@@ -289,6 +293,10 @@ namespace NiteSteam.Services
                                     {
                                         entry.Reviews = res.ReviewSummary;
                                         entry.LastReviewsUpdatedUtc = DateTime.UtcNow;
+                                    }
+                                    if (settings.EnableMedia && res.Media != null)
+                                    {
+                                        entry.Media = res.Media;
                                     }
                                 }
                             }

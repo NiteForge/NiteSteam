@@ -230,6 +230,14 @@ namespace NiteSteam.Controls
                 WorkshopSummaryText.Text = "No local Steam Workshop mods detected.";
                 WorkshopList.ItemsSource = null;
             }
+
+            bool hasTrailers = data.Media?.Trailers != null && data.Media.Trailers.Count > 0;
+            bool hasScreens = data.Media?.Screenshots != null && data.Media.Screenshots.Count > 0;
+            TrailersHeader.Visibility = hasTrailers ? Visibility.Visible : Visibility.Collapsed;
+            TrailersList.ItemsSource = hasTrailers ? data.Media.Trailers : null;
+            ScreenshotsHeader.Visibility = hasScreens ? Visibility.Visible : Visibility.Collapsed;
+            ScreenshotsList.ItemsSource = hasScreens ? data.Media.Screenshots : null;
+            MediaEmptyText.Visibility = (!hasTrailers && !hasScreens) ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private async void RefreshButton_Click(object sender, RoutedEventArgs e)

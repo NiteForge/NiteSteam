@@ -38,6 +38,9 @@ namespace NiteSteam.Models
         public SteamWorkshopSummary Workshop { get; set; }
         public DateTime? LastWorkshopUpdatedUtc { get; set; }
 
+        // Module 6: Steam Screenshots & Trailers
+        public SteamMediaInfo Media { get; set; }
+
         [JsonIgnore]
         public bool HasNewPatchSinceLastPlayed { get; set; }
     }
@@ -162,5 +165,27 @@ namespace NiteSteam.Models
 
         [JsonIgnore]
         public string UpdatedDisplay => UpdatedUtc.HasValue ? UpdatedUtc.Value.ToLocalTime().ToString("yyyy-MM-dd") : "—";
+    }
+
+    public class SteamMediaInfo
+    {
+        public List<SteamScreenshotItem> Screenshots { get; set; } = new List<SteamScreenshotItem>();
+        public List<SteamTrailerItem> Trailers { get; set; } = new List<SteamTrailerItem>();
+
+        [JsonIgnore]
+        public bool HasAny => (Screenshots != null && Screenshots.Count > 0) || (Trailers != null && Trailers.Count > 0);
+    }
+
+    public class SteamScreenshotItem
+    {
+        public string ThumbnailUrl { get; set; } = string.Empty;
+        public string FullUrl { get; set; } = string.Empty;
+    }
+
+    public class SteamTrailerItem
+    {
+        public string Name { get; set; } = string.Empty;
+        public string ThumbnailUrl { get; set; } = string.Empty;
+        public string VideoUrl { get; set; } = string.Empty;
     }
 }

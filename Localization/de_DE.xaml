@@ -35,4 +35,9 @@
     <sys:String x:Key="LOCNiteSteamNoPatchNotes">Keine Steam-Patch-Notes für dieses Spiel gefunden.</sys:String>
     <sys:String x:Key="LOCNiteSteamNoWorkshopMods">Keine lokalen Steam-Workshop-Mods für dieses Spiel gefunden.</sys:String>
     <sys:String x:Key="LOCNiteSteamNotEnoughReviews">Zu wenige aktuelle Bewertungen</sys:String>
+    <sys:String x:Key="LOCNiteSteamTabMedia">Medien</sys:String>
+    <sys:String x:Key="LOCNiteSteamTrailersHeader">TRAILER</sys:String>
+    <sys:String x:Key="LOCNiteSteamScreenshotsHeader">SCREENSHOTS</sys:String>
+    <sys:String x:Key="LOCNiteSteamNoMedia">Noch keine Steam-Screenshots oder Trailer geladen. Klicke auf Aktualisieren.</sys:String>
+    <sys:String x:Key="LOCNiteSteamWatchTrailer">Ansehen</sys:String>
 </ResourceDictionary>

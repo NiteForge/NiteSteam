@@ -23,6 +23,9 @@ namespace NiteSteam.Settings
         private bool _enableWorkshopMods = true;
         public bool EnableWorkshopMods { get => _enableWorkshopMods; set => SetValue(ref _enableWorkshopMods, value); }
 
+        private bool _enableMedia = true;
+        public bool EnableMedia { get => _enableMedia; set => SetValue(ref _enableMedia, value); }
+
         // Automation & Notifications
         private bool _autoScanNewGames = true;
         public bool AutoScanNewGames { get => _autoScanNewGames; set => SetValue(ref _autoScanNewGames, value); }

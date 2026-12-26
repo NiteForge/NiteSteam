@@ -278,6 +278,15 @@ namespace NiteSteam.Views
                 WorkshopSummaryText.Text = Loc("LOCNiteSteamNoWorkshopMods", "No local Steam Workshop mods detected for this game.");
                 WorkshopList.ItemsSource = null;
             }
+
+            // Tab 5: Media (Screenshots & Trailers)
+            bool hasTrailers = data.Media?.Trailers != null && data.Media.Trailers.Count > 0;
+            bool hasScreens = data.Media?.Screenshots != null && data.Media.Screenshots.Count > 0;
+            TrailersHeader.Visibility = hasTrailers ? Visibility.Visible : Visibility.Collapsed;
+            TrailersList.ItemsSource = hasTrailers ? data.Media.Trailers : null;
+            ScreenshotsHeader.Visibility = hasScreens ? Visibility.Visible : Visibility.Collapsed;
+            ScreenshotsList.ItemsSource = hasScreens ? data.Media.Screenshots : null;
+            MediaEmptyText.Visibility = (!hasTrailers && !hasScreens) ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void RefreshButton_Click(object sender, RoutedEventArgs e)

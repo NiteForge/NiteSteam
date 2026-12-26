@@ -67,6 +67,7 @@ namespace NiteSteam.Services
         {
             public SteamTechInfo Tech { get; set; }
             public SteamReviewSummary ReviewSummary { get; set; }
+            public SteamMediaInfo Media { get; set; }
         }
 
         /// <summary>
@@ -97,7 +98,7 @@ namespace NiteSteam.Services
                 try
                 {
                     string idsJson = string.Join(",", chunk.Select(id => $"{{\"appid\":{id}}}"));
-                    string inputJson = $"{{\"ids\":[{idsJson}],\"context\":{{\"language\":\"{steamLanguage}\",\"country_code\":\"{countryCode}\"}},\"data_request\":{{\"include_assets\":true,\"include_basic_info\":true,\"include_platforms\":true,\"include_reviews\":true}}}}";
+                    string inputJson = $"{{\"ids\":[{idsJson}],\"context\":{{\"language\":\"{steamLanguage}\",\"country_code\":\"{countryCode}\"}},\"data_request\":{{\"include_assets\":true,\"include_basic_info\":true,\"include_platforms\":true,\"include_reviews\":true,\"include_screenshots\":true,\"include_trailers\":true}}}}";
                     string url = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + Uri.EscapeDataString(inputJson);
 
                     using (HttpResponseMessage resp = await Http.GetAsync(url, ct).ConfigureAwait(false))
@@ -120,7 +121,8 @@ namespace NiteSteam.Services
                             results[appId] = new StoreBrowseBatchResult
                             {
                                 Tech = ParseTechItem(token),
-                                ReviewSummary = ParseBrowseReviews(token["reviews"])
+                                ReviewSummary = ParseBrowseReviews(token["reviews"]),
+                                Media = ParseMediaItem(token, appId)
                             };
                         }
                     }
@@ -136,6 +138,70 @@ namespace NiteSteam.Services
             }
 
             return results;
+        }
+
+        private static SteamMediaInfo ParseMediaItem(JToken token, uint appId)
+        {
+            var media = new SteamMediaInfo();
+            const string assetBase = "https://shared.akamai.steamstatic.com/store_item_assets/";
+            const string videoBase = "https://video.akamai.steamstatic.com/store_trailers/";
+
+            void CollectScreenshots(JToken arr)
+            {
+                if (!(arr is JArray ja)) return;
+                foreach (JToken s in ja)
+                {
+                    if (media.Screenshots.Count >= 12) break;
+                    string fn = s["filename"]?.Value<string>();
+                    if (string.IsNullOrWhiteSpace(fn)) continue;
+                    string fullUrl = assetBase + fn.TrimStart('/');
+                    string thumbFn = fn.Replace(".jpg", ".600x338.jpg");
+                    string thumbUrl = assetBase + thumbFn.TrimStart('/');
+                    media.Screenshots.Add(new SteamScreenshotItem { ThumbnailUrl = thumbUrl, FullUrl = fullUrl });
+                }
+            }
+
+            CollectScreenshots(token["screenshots"]?["all_ages_screenshots"]);
+            if (media.Screenshots.Count == 0)
+                CollectScreenshots(token["screenshots"]?["mature_content_screenshots"]);
+
+            void CollectTrailers(JToken arr)
+            {
+                if (!(arr is JArray ja)) return;
+                foreach (JToken tr in ja)
+                {
+                    if (media.Trailers.Count >= 6) break;
+                    string name = tr["trailer_name"]?.Value<string>() ?? "Trailer";
+                    string urlFmt = tr["trailer_url_format"]?.Value<string>() ?? string.Empty;
+                    string thumbPart = tr["screenshot_medium"]?.Value<string>() ?? tr["screenshot_full"]?.Value<string>() ?? string.Empty;
+                    string thumbUrl = (!string.IsNullOrEmpty(urlFmt) && !string.IsNullOrEmpty(thumbPart))
+                        ? assetBase + urlFmt.Replace("${FILENAME}", thumbPart).TrimStart('/')
+                        : string.Empty;
+
+                    string videoUrl = string.Empty;
+                    if (tr["microtrailer"] is JArray micros)
+                    {
+                        JToken mp4 = micros.FirstOrDefault(m => string.Equals(m["type"]?.Value<string>(), "video/mp4", StringComparison.OrdinalIgnoreCase)) ?? micros.FirstOrDefault();
+                        string mFn = mp4?["filename"]?.Value<string>();
+                        if (!string.IsNullOrWhiteSpace(mFn))
+                            videoUrl = videoBase + mFn.TrimStart('/');
+                    }
+                    if (string.IsNullOrEmpty(videoUrl))
+                        videoUrl = $"https://store.steampowered.com/app/{appId}/";
+
+                    media.Trailers.Add(new SteamTrailerItem
+                    {
+                        Name = name,
+                        ThumbnailUrl = thumbUrl,
+                        VideoUrl = videoUrl
+                    });
+                }
+            }
+
+            CollectTrailers(token["trailers"]?["highlights"]);
+            CollectTrailers(token["trailers"]?["other_trailers"]);
+
+            return media.HasAny ? media : null;
         }
 
         private static SteamReviewSummary ParseBrowseReviews(JToken reviewsToken)

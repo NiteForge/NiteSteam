@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Module 6: Steam Screenshots & Trailers (`Media` / `Medien` Tab)**: Added `include_screenshots` and `include_trailers` to the existing 50-item `IStoreBrowseService/GetItems/v1` batch call (zero extra HTTP requests), displaying a clickable trailer & high-res screenshot gallery inside both `NiteSteamHubControl` and `NiteSteamGameView`, with a dedicated toggle in Settings.
 - Initial release of **NiteSteam** (`v1.0.0`) — an all-in-one modular Steam hub for Playnite with zero API key required:
   - **Patch Notes & News** (`ISteamNews/GetNewsForApp/v2`): Cleanly formatted patch notes per game, "New Patch Available" badge since last played, and optional startup notifications for installed Steam games.
   - **Reviews & Trend** (`store.steampowered.com/appreviews`): Overall vs. 30-day recent review scores, automatic review-trend drop warning (≥15% drop), and top helpful user reviews.
