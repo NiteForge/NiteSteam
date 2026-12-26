@@ -3,15 +3,35 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using NiteSteam.Models;
 using NiteSteam.Services;
 using NiteSteam.Settings;
+using Playnite.SDK;
 using Playnite.SDK.Models;
 
 namespace NiteSteam.Views
 {
     public partial class NiteSteamGameView : UserControl
     {
+        private static readonly SolidColorBrush BrushGreen = Freeze(52, 211, 153);
+        private static readonly SolidColorBrush BrushAmber = Freeze(251, 191, 36);
+        private static readonly SolidColorBrush BrushRed = Freeze(248, 113, 113);
+        private static readonly SolidColorBrush BrushMuted = Freeze(148, 163, 184);
+        private static readonly SolidColorBrush BrushText = Freeze(241, 245, 249);
+        private static readonly SolidColorBrush BorderGreen = Freeze(102, 52, 211, 153);
+        private static readonly SolidColorBrush BorderAmber = Freeze(102, 251, 191, 36);
+        private static readonly SolidColorBrush BorderRed = Freeze(102, 248, 113, 113);
+        private static readonly SolidColorBrush BorderMuted = Freeze(68, 148, 163, 184);
+
+        private static SolidColorBrush Freeze(byte r, byte g, byte b) => Freeze(255, r, g, b);
+        private static SolidColorBrush Freeze(byte a, byte r, byte g, byte b)
+        {
+            var br = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+            br.Freeze();
+            return br;
+        }
+
         private readonly NiteSteamPlugin _plugin;
         private readonly Game _game;
         private uint _appId;
@@ -22,7 +42,7 @@ namespace NiteSteam.Views
             _plugin = plugin;
             _game = game;
 
-            GameTitleText.Text = game?.Name ?? "NiteSteam Hub";
+            GameTitleText.Text = game?.Name ?? "NiteSteam";
             if (NiteSteamDatabase.TryGetSteamAppId(game, out uint appId))
             {
                 _appId = appId;
@@ -30,9 +50,11 @@ namespace NiteSteam.Views
             }
             else
             {
-                GameSubtitleText.Text = "No Steam AppID linked to this game.";
+                GameSubtitleText.Text = "Steam AppID —";
                 RefreshButton.IsEnabled = false;
                 OpenStoreButton.IsEnabled = false;
+                OpenSteamDbButton.IsEnabled = false;
+                OpenPcGamingWikiButton.IsEnabled = false;
             }
 
             SteamGameData cached = _plugin.Database.GetCached(game.Id);
@@ -46,10 +68,19 @@ namespace NiteSteam.Views
             }
         }
 
+        private static string Loc(string key, string fallback) => ResourceProvider.GetString(key) ?? fallback;
+
+        private static SolidColorBrush GetScoreBrush(int percent)
+        {
+            if (percent >= 70) return BrushGreen;
+            if (percent >= 40) return BrushAmber;
+            return BrushRed;
+        }
+
         private async Task LoadAsync(bool force)
         {
             RefreshButton.IsEnabled = false;
-            GameSubtitleText.Text = $"Steam AppID {_appId} — Refreshing live Steam data...";
+            GameSubtitleText.Text = $"Steam AppID {_appId} · …";
             try
             {
                 SteamGameData data = await _plugin.Database.RefreshSingleGameAsync(_game, _plugin.SettingsViewModel.Settings, force);
@@ -58,11 +89,11 @@ namespace NiteSteam.Views
                     RenderData(data);
                     _plugin.UpdateThemeBindings(_game);
                 }
-                GameSubtitleText.Text = $"Steam AppID {_appId} — Updated {DateTime.Now:HH:mm:ss}";
+                GameSubtitleText.Text = $"Steam AppID {_appId} · {Loc("LOCNiteSteamUpdated", "Updated")} {DateTime.Now:HH:mm:ss}";
             }
             catch (Exception ex)
             {
-                GameSubtitleText.Text = $"Refresh failed: {ex.Message}";
+                GameSubtitleText.Text = $"Steam AppID {_appId} · {ex.Message}";
             }
             finally
             {
@@ -73,98 +104,178 @@ namespace NiteSteam.Views
         private void RenderData(SteamGameData data)
         {
             NiteSteamSettings settings = _plugin.SettingsViewModel.Settings;
+            string lblReviews = Loc("LOCNiteSteamReviewsLabel", "Reviews");
+            string lblPlayers = Loc("LOCNiteSteamPlayersLabel", "Live Players");
+            string lblMods = Loc("LOCNiteSteamModsLabel", "Mods");
+            string lblSupported = Loc("LOCNiteSteamSupported", "Supported");
+            string lblNotListed = Loc("LOCNiteSteamNotListed", "Not listed");
+
+            DateTime? latest = data.LastTechUpdatedUtc ?? data.LastReviewsUpdatedUtc ?? data.LastNewsUpdatedUtc ?? data.LastPlayersUpdatedUtc;
+            if (latest.HasValue && latest.Value > DateTime.MinValue)
+            {
+                GameSubtitleText.Text = $"Steam AppID {_appId} · {Loc("LOCNiteSteamUpdated", "Updated")} {latest.Value.ToLocalTime():dd.MM.yyyy HH:mm}";
+            }
 
             // Header Pills
             if (data.Reviews != null && data.Reviews.TotalReviews > 0)
-                ReviewPillText.Text = $"Reviews: {data.Reviews.PositivePercent}% ({data.Reviews.ScoreDescription})";
+                ReviewPillText.Text = $"{lblReviews}: {data.Reviews.PositivePercent}% ({data.Reviews.ScoreDescription})";
             else
-                ReviewPillText.Text = "Reviews: —";
+                ReviewPillText.Text = $"{lblReviews}: —";
 
             if (data.CurrentPlayers.HasValue)
             {
                 string lowWarn = settings.LowPlayerWarningThreshold > 0 && data.CurrentPlayers.Value < settings.LowPlayerWarningThreshold
                     ? " (Low)"
                     : string.Empty;
-                PlayersPillText.Text = $"Live Players: {data.CurrentPlayers.Value:N0}{lowWarn}";
+                PlayersPillText.Text = $"{lblPlayers}: {data.CurrentPlayers.Value:N0}{lowWarn}";
             }
             else
             {
-                PlayersPillText.Text = "Live Players: —";
+                PlayersPillText.Text = $"{lblPlayers}: —";
             }
 
-            DeckPillText.Text = data.Tech != null ? $"Steam Deck: {data.Tech.DeckDisplay}" : "Steam Deck: —";
-            WorkshopPillText.Text = data.Workshop != null && data.Workshop.ModCount > 0
-                ? $"Workshop Mods: {data.Workshop.ModCount} ({data.Workshop.TotalSizeDisplay})"
-                : "Workshop Mods: 0";
-            NewPatchPill.Visibility = data.HasNewPatchSinceLastPlayed ? Visibility.Visible : Visibility.Collapsed;
-
-            // Tab 1: Overview & Tech
+            SolidColorBrush deckFg = BrushMuted;
+            SolidColorBrush deckBorder = BorderMuted;
+            string deckPrefix = string.Empty;
             if (data.Tech != null)
             {
-                TechDeckText.Text = data.Tech.DeckDisplay;
-                TechControllerText.Text = data.Tech.ControllerSupport;
-                TechFamilyText.Text = data.Tech.HasFamilySharing ? "Supported" : "Not listed";
-                TechCloudText.Text = data.Tech.HasSteamCloud ? "Supported" : "Not listed";
+                switch (data.Tech.DeckStatus)
+                {
+                    case SteamDeckCompatibility.Verified:
+                        deckPrefix = "✓ "; deckFg = BrushGreen; deckBorder = BorderGreen; break;
+                    case SteamDeckCompatibility.Playable:
+                        deckPrefix = "⚠ "; deckFg = BrushAmber; deckBorder = BorderAmber; break;
+                    case SteamDeckCompatibility.Unsupported:
+                        deckPrefix = "✕ "; deckFg = BrushRed; deckBorder = BorderRed; break;
+                }
+                DeckPillText.Text = $"Deck: {deckPrefix}{data.Tech.DeckDisplay}";
+            }
+            else
+            {
+                DeckPillText.Text = "Deck: —";
+            }
+            DeckPillText.Foreground = deckFg;
+            DeckPill.BorderBrush = deckBorder;
+
+            WorkshopPillText.Text = data.Workshop != null && data.Workshop.ModCount > 0
+                ? $"{lblMods}: {data.Workshop.ModCount} ({data.Workshop.TotalSizeDisplay})"
+                : $"{lblMods}: 0";
+            NewPatchPill.Visibility = data.HasNewPatchSinceLastPlayed ? Visibility.Visible : Visibility.Collapsed;
+
+            // Tab 1: Tech & Deck
+            if (data.Tech != null)
+            {
+                TechDeckText.Text = $"{deckPrefix}{data.Tech.DeckDisplay}";
+                TechDeckText.Foreground = deckFg;
+
+                TechControllerText.Text = string.IsNullOrWhiteSpace(data.Tech.ControllerSupport) ? "—" : data.Tech.ControllerSupport;
+                TechControllerText.Foreground = BrushText;
+
+                TechFamilyText.Text = data.Tech.HasFamilySharing ? $"✓ {lblSupported}" : $"✕ {lblNotListed}";
+                TechFamilyText.Foreground = data.Tech.HasFamilySharing ? BrushGreen : BrushMuted;
+
+                TechCloudText.Text = data.Tech.HasSteamCloud ? $"✓ {lblSupported}" : $"✕ {lblNotListed}";
+                TechCloudText.Foreground = data.Tech.HasSteamCloud ? BrushGreen : BrushMuted;
 
                 var feats = new List<string>();
                 if (data.Tech.HasAchievements) feats.Add("Achievements");
                 if (data.Tech.HasWorkshop) feats.Add("Steam Workshop");
                 if (data.Tech.HasTradingCards) feats.Add("Trading Cards");
                 if (data.Tech.HasHdr) feats.Add("HDR");
-                TechFeaturesText.Text = feats.Count > 0 ? string.Join(" · ", feats) : "Standard";
+                if (feats.Count == 0) feats.Add("Standard");
+                TechFeaturesChips.ItemsSource = feats;
 
                 var cats = new List<string>(data.Tech.Categories ?? new List<string>());
                 if (!string.IsNullOrWhiteSpace(data.Tech.AntiCheatNotice) && !cats.Contains(data.Tech.AntiCheatNotice))
                     cats.Insert(0, data.Tech.AntiCheatNotice);
-                TechCategoriesText.Text = cats.Count > 0 ? string.Join(" · ", cats) : "—";
-                TechDescriptionText.Text = string.IsNullOrWhiteSpace(data.Tech.ShortDescription) ? "No description available." : data.Tech.ShortDescription;
+                if (cats.Count == 0) cats.Add("—");
+                TechCategoriesChips.ItemsSource = cats;
+
+                if (!string.IsNullOrWhiteSpace(data.Tech.ShortDescription))
+                {
+                    TechDescriptionText.Text = data.Tech.ShortDescription;
+                    SummaryCard.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    SummaryCard.Visibility = Visibility.Collapsed;
+                }
+            }
+            else
+            {
+                SummaryCard.Visibility = Visibility.Collapsed;
             }
 
-            // Tab 2: Patch Notes & News
+            // Tab 2: Patch Notes
             NewsList.ItemsSource = data.News;
             NewsEmptyText.Visibility = (data.News == null || data.News.Count == 0) ? Visibility.Visible : Visibility.Collapsed;
 
             // Tab 3: Reviews & Trend
             if (data.Reviews != null)
             {
-                OverallReviewScoreText.Text = data.Reviews.TotalReviews > 0
-                    ? $"{data.Reviews.PositivePercent}% — {data.Reviews.ScoreDescription}"
-                    : "No reviews yet";
-                OverallReviewCountsText.Text = $"{data.Reviews.TotalPositive:N0} positive · {data.Reviews.TotalNegative:N0} negative ({data.Reviews.TotalReviews:N0} total)";
-
-                if (data.Reviews.RecentPositivePercent.HasValue)
+                if (data.Reviews.TotalReviews > 0)
                 {
-                    RecentReviewScoreText.Text = $"{data.Reviews.RecentPositivePercent.Value}% — {data.Reviews.RecentScoreDescription}";
-                    RecentReviewCountsText.Text = $"{data.Reviews.RecentPositive:N0} positive · {data.Reviews.RecentNegative:N0} negative ({data.Reviews.RecentTotal:N0} in 30d)";
+                    OverallReviewScoreText.Text = $"{data.Reviews.PositivePercent}% — {data.Reviews.ScoreDescription}";
+                    OverallReviewScoreText.Foreground = GetScoreBrush(data.Reviews.PositivePercent);
+                    OverallReviewBar.Value = data.Reviews.PositivePercent;
+                    OverallReviewBar.Foreground = GetScoreBrush(data.Reviews.PositivePercent);
+                    OverallReviewBar.Visibility = Visibility.Visible;
+                    OverallReviewCountsText.Text = data.Reviews.TotalPositive > 0 || data.Reviews.TotalNegative > 0
+                        ? $"{data.Reviews.TotalPositive:N0} + · {data.Reviews.TotalNegative:N0} − ({data.Reviews.TotalReviews:N0})"
+                        : $"{data.Reviews.TotalReviews:N0} {lblReviews}";
                 }
                 else
                 {
-                    RecentReviewScoreText.Text = "Not enough recent reviews";
-                    RecentReviewCountsText.Text = "Fewer than 10 reviews in the last 30 days";
+                    OverallReviewScoreText.Text = "—";
+                    OverallReviewScoreText.Foreground = BrushMuted;
+                    OverallReviewBar.Visibility = Visibility.Collapsed;
+                    OverallReviewCountsText.Text = "—";
+                }
+
+                if (data.Reviews.RecentPositivePercent.HasValue)
+                {
+                    int rp = data.Reviews.RecentPositivePercent.Value;
+                    RecentReviewScoreText.Text = $"{rp}% — {data.Reviews.RecentScoreDescription}";
+                    RecentReviewScoreText.Foreground = GetScoreBrush(rp);
+                    RecentReviewBar.Value = rp;
+                    RecentReviewBar.Foreground = GetScoreBrush(rp);
+                    RecentReviewBar.Visibility = Visibility.Visible;
+                    RecentReviewCountsText.Text = data.Reviews.RecentPositive > 0 || data.Reviews.RecentNegative > 0
+                        ? $"{data.Reviews.RecentPositive:N0} + · {data.Reviews.RecentNegative:N0} − ({data.Reviews.RecentTotal:N0})"
+                        : $"{data.Reviews.RecentTotal:N0} {lblReviews}";
+                }
+                else
+                {
+                    RecentReviewScoreText.Text = Loc("LOCNiteSteamNotEnoughReviews", "Not enough recent reviews");
+                    RecentReviewScoreText.Foreground = BrushMuted;
+                    RecentReviewBar.Visibility = Visibility.Collapsed;
+                    RecentReviewCountsText.Text = "—";
                 }
 
                 if (data.Reviews.IsTrendingDown)
                 {
                     TrendWarningBanner.Visibility = Visibility.Visible;
-                    TrendWarningText.Text = $"Review Trend Warning: Recent 30-day score ({data.Reviews.RecentPositivePercent}%) dropped sharply compared to all-time ({data.Reviews.PositivePercent}%). Check recent Patch Notes or Reviews before updating.";
+                    TrendWarningText.Text = $"⚠ {data.Reviews.RecentPositivePercent}% vs. {data.Reviews.PositivePercent}% ({lblReviews})";
                 }
                 else
                 {
                     TrendWarningBanner.Visibility = Visibility.Collapsed;
                 }
 
+                bool hasTop = data.Reviews.TopReviews != null && data.Reviews.TopReviews.Count > 0;
+                TopReviewsHeader.Visibility = hasTop ? Visibility.Visible : Visibility.Collapsed;
                 ReviewsList.ItemsSource = data.Reviews.TopReviews;
             }
 
             // Tab 4: Workshop Mods
             if (data.Workshop != null && data.Workshop.ModCount > 0)
             {
-                WorkshopSummaryText.Text = $"{data.Workshop.ModCount} installed Workshop mod(s) · {data.Workshop.TotalSizeDisplay} on disk";
+                WorkshopSummaryText.Text = $"{data.Workshop.ModCount} {lblMods} · {data.Workshop.TotalSizeDisplay}";
                 WorkshopList.ItemsSource = data.Workshop.Items;
             }
             else
             {
-                WorkshopSummaryText.Text = "No local Steam Workshop mods detected for this game.";
+                WorkshopSummaryText.Text = Loc("LOCNiteSteamNoWorkshopMods", "No local Steam Workshop mods detected for this game.");
                 WorkshopList.ItemsSource = null;
             }
         }
@@ -179,6 +290,18 @@ namespace NiteSteam.Views
         {
             if (_appId > 0)
                 UrlSafety.OpenSafeUrl($"https://store.steampowered.com/app/{_appId}/");
+        }
+
+        private void OpenSteamDbButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_appId > 0)
+                UrlSafety.OpenSafeUrl($"https://steamdb.info/app/{_appId}/");
+        }
+
+        private void OpenPcGamingWikiButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_appId > 0)
+                UrlSafety.OpenSafeUrl($"https://www.pcgamingwiki.com/api/appid.php?appid={_appId}");
         }
 
         private void OpenLinkButton_Click(object sender, RoutedEventArgs e)

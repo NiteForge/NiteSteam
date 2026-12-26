@@ -28,4 +28,11 @@
     <sys:String x:Key="LOCNiteSteamPlayersLabel">Spieler online</sys:String>
     <sys:String x:Key="LOCNiteSteamReviewsLabel">Bewertungen</sys:String>
     <sys:String x:Key="LOCNiteSteamModsLabel">Mods</sys:String>
+    <sys:String x:Key="LOCNiteSteamCardSummary">STEAM-KURZBESCHREIBUNG</sys:String>
+    <sys:String x:Key="LOCNiteSteamCardTopReviews">HILFREICHSTE BEWERTUNGEN</sys:String>
+    <sys:String x:Key="LOCNiteSteamBtnOpen">Öffnen</sys:String>
+    <sys:String x:Key="LOCNiteSteamUpdated">Aktualisiert</sys:String>
+    <sys:String x:Key="LOCNiteSteamNoPatchNotes">Keine Steam-Patch-Notes für dieses Spiel gefunden.</sys:String>
+    <sys:String x:Key="LOCNiteSteamNoWorkshopMods">Keine lokalen Steam-Workshop-Mods für dieses Spiel gefunden.</sys:String>
+    <sys:String x:Key="LOCNiteSteamNotEnoughReviews">Zu wenige aktuelle Bewertungen</sys:String>
 </ResourceDictionary>

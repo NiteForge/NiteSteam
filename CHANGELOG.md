@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Live Player Count** (`ISteamUserStats/GetNumberOfCurrentPlayers/v1`): Real-time concurrent player count with configurable low-player warning threshold.
   - **Local Steam Workshop Mods**: Reads installed `appworkshop_*.acf` manifests across all Steam library folders and batch-resolves mod titles/update timestamps via `ISteamRemoteStorage/GetPublishedFileDetails/v1`.
 ### Changed
+- **Redesigned `NiteSteamGameView` Modal**: Unified styling with `NiteSteamHubControl` & `NiteSteamBadgeControl`, added full DE/EN localization across all headers, tabs, and cards, added quick-link buttons for **SteamDB** and **PCGamingWiki**, added semantic colors for Steam Deck / Family Sharing / Steam Cloud / Review sentiment, converted Features & Multiplayer lists into pill chips, and added review sentiment progress bars.
 - **Upgraded `NiteSteam_NiteSteamBadges` Pill Bar**: Restyled the embeddable badge control to match `NiteSteamHubControl`'s sleek dark glass pills with full DE/EN localization, semantic Steam Deck status colors (`✓ Verified`, `⚠ Playable`, `✕ Unsupported`), live updates via `NiteSteamDatabase.GameDataUpdated`, and automatic on-demand background loading for unscanned Steam games.
 
 ### Fixed
