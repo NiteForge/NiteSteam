@@ -40,7 +40,7 @@ namespace NiteSteam
             AddCustomElementSupport(new AddCustomElementSupportArgs
             {
                 SourceName = "NiteSteam",
-                ElementList = new List<string> { "NiteSteamBadges" }
+                ElementList = new List<string> { "NiteSteamBadges", "NiteSteamHubPanel" }
             });
 
             AddSettingsSupport(new AddSettingsSupportArgs
@@ -54,6 +54,9 @@ namespace NiteSteam
         {
             if (args.Name == "NiteSteamBadges")
                 return new NiteSteamBadgeControl(this);
+
+            if (args.Name == "NiteSteamHubPanel")
+                return new NiteSteamHubControl(this);
 
             return null;
         }
