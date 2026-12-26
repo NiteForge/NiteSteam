@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using NiteSteam.Models;
 using NiteSteam.Services;
 using NiteSteam.Settings;
+using Playnite.SDK;
 using Playnite.SDK.Controls;
 using Playnite.SDK.Models;
 
@@ -13,6 +15,25 @@ namespace NiteSteam.Controls
 {
     public partial class NiteSteamHubControl : PluginUserControl
     {
+        private static readonly SolidColorBrush BrushGreen = Freeze(52, 211, 153);
+        private static readonly SolidColorBrush BrushAmber = Freeze(251, 191, 36);
+        private static readonly SolidColorBrush BrushRed = Freeze(248, 113, 113);
+        private static readonly SolidColorBrush BrushCyan = Freeze(56, 189, 248);
+        private static readonly SolidColorBrush BrushMuted = Freeze(148, 163, 184);
+        private static readonly SolidColorBrush BrushLight = Freeze(241, 245, 249);
+        private static readonly SolidColorBrush BorderGreen = Freeze(102, 52, 211, 153);
+        private static readonly SolidColorBrush BorderAmber = Freeze(102, 251, 191, 36);
+        private static readonly SolidColorBrush BorderRed = Freeze(102, 248, 113, 113);
+        private static readonly SolidColorBrush BorderMuted = Freeze(68, 148, 163, 184);
+
+        private static SolidColorBrush Freeze(byte r, byte g, byte b) => Freeze(255, r, g, b);
+        private static SolidColorBrush Freeze(byte a, byte r, byte g, byte b)
+        {
+            var br = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+            br.Freeze();
+            return br;
+        }
+
         private readonly NiteSteamPlugin _plugin;
         private Game _currentGame;
         private uint _currentAppId;
@@ -77,7 +98,9 @@ namespace NiteSteam.Controls
             DeckPillText.Text = "Deck: —";
             WorkshopPillText.Text = "Mods: 0";
             NewPatchPill.Visibility = Visibility.Collapsed;
-            TechDeckText.Text = TechControllerText.Text = TechFamilyText.Text = TechCloudText.Text = TechFeaturesText.Text = TechCategoriesText.Text = "—";
+            TechDeckText.Text = TechControllerText.Text = TechFamilyText.Text = TechCloudText.Text = "—";
+            TechFeaturesPills.ItemsSource = null;
+            TechCategoriesPills.ItemsSource = null;
             NewsList.ItemsSource = null;
             NewsEmptyText.Visibility = Visibility.Visible;
             OverallReviewScoreText.Text = RecentReviewScoreText.Text = "—";
@@ -94,41 +117,76 @@ namespace NiteSteam.Controls
         {
             NiteSteamSettings settings = _plugin.SettingsViewModel.Settings;
 
+            string lblReviews = ResourceProvider.GetString("LOCNiteSteamReviewsLabel") ?? "Reviews";
+            string lblPlayers = ResourceProvider.GetString("LOCNiteSteamPlayersLabel") ?? "Live Players";
+            string lblMods = ResourceProvider.GetString("LOCNiteSteamModsLabel") ?? "Mods";
+            string lblSupported = ResourceProvider.GetString("LOCNiteSteamSupported") ?? "Supported";
+            string lblNotListed = ResourceProvider.GetString("LOCNiteSteamNotListed") ?? "Not listed";
+
             ReviewPillText.Text = data.Reviews != null && data.Reviews.TotalReviews > 0
-                ? $"Reviews: {data.Reviews.PositivePercent}% ({data.Reviews.ScoreDescription})"
-                : "Reviews: —";
+                ? $"{lblReviews}: {data.Reviews.PositivePercent}% ({data.Reviews.ScoreDescription})"
+                : $"{lblReviews}: —";
 
             if (data.CurrentPlayers.HasValue)
             {
                 string low = settings.LowPlayerWarningThreshold > 0 && data.CurrentPlayers.Value < settings.LowPlayerWarningThreshold ? " (Low)" : string.Empty;
-                PlayersPillText.Text = $"Live Players: {data.CurrentPlayers.Value:N0}{low}";
+                PlayersPillText.Text = $"{lblPlayers}: {data.CurrentPlayers.Value:N0}{low}";
             }
-            else PlayersPillText.Text = "Live Players: —";
+            else PlayersPillText.Text = $"{lblPlayers}: —";
 
-            DeckPillText.Text = data.Tech != null ? $"Deck: {data.Tech.DeckDisplay}" : "Deck: —";
+            // Semantic Steam Deck color coding (Verified=Green, Playable=Amber, Unsupported=Red, Unknown=Muted)
+            SteamDeckCompatibility deckStatus = data.Tech?.DeckStatus ?? SteamDeckCompatibility.Unknown;
+            string deckPrefix = string.Empty;
+            SolidColorBrush deckFg = BrushMuted;
+            SolidColorBrush deckBorder = BorderMuted;
+            switch (deckStatus)
+            {
+                case SteamDeckCompatibility.Verified:
+                    deckPrefix = "✓ "; deckFg = BrushGreen; deckBorder = BorderGreen; break;
+                case SteamDeckCompatibility.Playable:
+                    deckPrefix = "⚠ "; deckFg = BrushAmber; deckBorder = BorderAmber; break;
+                case SteamDeckCompatibility.Unsupported:
+                    deckPrefix = "✕ "; deckFg = BrushRed; deckBorder = BorderRed; break;
+            }
+            string deckLabel = data.Tech != null ? data.Tech.DeckDisplay : "—";
+            DeckPillText.Text = $"Deck: {deckPrefix}{deckLabel}";
+            DeckPillText.Foreground = deckFg;
+            DeckPill.BorderBrush = deckBorder;
+
             WorkshopPillText.Text = data.Workshop != null && data.Workshop.ModCount > 0
-                ? $"Mods: {data.Workshop.ModCount} ({data.Workshop.TotalSizeDisplay})"
-                : "Mods: 0";
+                ? $"{lblMods}: {data.Workshop.ModCount} ({data.Workshop.TotalSizeDisplay})"
+                : $"{lblMods}: 0";
             NewPatchPill.Visibility = data.HasNewPatchSinceLastPlayed ? Visibility.Visible : Visibility.Collapsed;
 
             if (data.Tech != null)
             {
-                TechDeckText.Text = data.Tech.DeckDisplay;
+                TechDeckText.Text = $"{deckPrefix}{data.Tech.DeckDisplay}";
+                TechDeckText.Foreground = deckFg;
+
                 TechControllerText.Text = data.Tech.ControllerSupport;
-                TechFamilyText.Text = data.Tech.HasFamilySharing ? "Supported" : "Not listed";
-                TechCloudText.Text = data.Tech.HasSteamCloud ? "Supported" : "Not listed";
+                TechControllerText.Foreground = data.Tech.ControllerSupport.StartsWith("Full", StringComparison.OrdinalIgnoreCase)
+                    ? BrushGreen
+                    : data.Tech.ControllerSupport.StartsWith("Partial", StringComparison.OrdinalIgnoreCase) ? BrushAmber : BrushLight;
+
+                TechFamilyText.Text = data.Tech.HasFamilySharing ? $"✓ {lblSupported}" : $"— {lblNotListed}";
+                TechFamilyText.Foreground = data.Tech.HasFamilySharing ? BrushGreen : BrushMuted;
+
+                TechCloudText.Text = data.Tech.HasSteamCloud ? $"✓ {lblSupported}" : $"— {lblNotListed}";
+                TechCloudText.Foreground = data.Tech.HasSteamCloud ? BrushGreen : BrushMuted;
 
                 var feats = new List<string>();
                 if (data.Tech.HasAchievements) feats.Add("Achievements");
                 if (data.Tech.HasWorkshop) feats.Add("Workshop");
                 if (data.Tech.HasTradingCards) feats.Add("Trading Cards");
                 if (data.Tech.HasHdr) feats.Add("HDR");
-                TechFeaturesText.Text = feats.Count > 0 ? string.Join(" · ", feats) : "Standard";
+                if (feats.Count == 0) feats.Add("Standard");
+                TechFeaturesPills.ItemsSource = feats;
 
                 var cats = new List<string>(data.Tech.Categories ?? new List<string>());
                 if (!string.IsNullOrWhiteSpace(data.Tech.AntiCheatNotice) && !cats.Contains(data.Tech.AntiCheatNotice))
                     cats.Insert(0, data.Tech.AntiCheatNotice);
-                TechCategoriesText.Text = cats.Count > 0 ? string.Join(" · ", cats) : "—";
+                if (cats.Count == 0) cats.Add("—");
+                TechCategoriesPills.ItemsSource = cats;
             }
 
             NewsList.ItemsSource = data.News;

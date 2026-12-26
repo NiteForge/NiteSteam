@@ -9,4 +9,23 @@
     <sys:String x:Key="LOCNiteSteamSyncTags">Sync Steam Tags to Playnite</sys:String>
     <sys:String x:Key="LOCNiteSteamClearCache">Clear NiteSteam Cache</sys:String>
     <sys:String x:Key="LOCNiteSteamNewPatchNotify">New Steam patch available for {0}: {1}</sys:String>
+    <sys:String x:Key="LOCNiteSteamTabPatchNotes">Patch Notes</sys:String>
+    <sys:String x:Key="LOCNiteSteamTabTech">Tech &amp; Deck</sys:String>
+    <sys:String x:Key="LOCNiteSteamTabReviews">Reviews &amp; Trend</sys:String>
+    <sys:String x:Key="LOCNiteSteamTabWorkshop">Workshop Mods</sys:String>
+    <sys:String x:Key="LOCNiteSteamBtnRefresh">Refresh</sys:String>
+    <sys:String x:Key="LOCNiteSteamBtnStore">Steam Store</sys:String>
+    <sys:String x:Key="LOCNiteSteamCardDeck">STEAM DECK</sys:String>
+    <sys:String x:Key="LOCNiteSteamCardController">CONTROLLER</sys:String>
+    <sys:String x:Key="LOCNiteSteamCardFamily">FAMILY SHARING</sys:String>
+    <sys:String x:Key="LOCNiteSteamCardCloud">STEAM CLOUD</sys:String>
+    <sys:String x:Key="LOCNiteSteamCardFeatures">STEAM FEATURES</sys:String>
+    <sys:String x:Key="LOCNiteSteamCardMultiplayer">MULTIPLAYER &amp; ANTI-CHEAT</sys:String>
+    <sys:String x:Key="LOCNiteSteamCardAllTime">ALL-TIME REVIEWS</sys:String>
+    <sys:String x:Key="LOCNiteSteamCardRecent">RECENT / LOCAL</sys:String>
+    <sys:String x:Key="LOCNiteSteamSupported">Supported</sys:String>
+    <sys:String x:Key="LOCNiteSteamNotListed">Not listed</sys:String>
+    <sys:String x:Key="LOCNiteSteamPlayersLabel">Live Players</sys:String>
+    <sys:String x:Key="LOCNiteSteamReviewsLabel">Reviews</sys:String>
+    <sys:String x:Key="LOCNiteSteamModsLabel">Mods</sys:String>
 </ResourceDictionary>

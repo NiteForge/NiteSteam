@@ -35,15 +35,15 @@
                 </Border>
             </WrapPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="RefreshButton" Content="Refresh" Padding="12,4" Margin="0,0,6,0" Click="RefreshButton_Click" />
-                <Button x:Name="OpenStoreButton" Content="Steam Store" Padding="12,4" Click="OpenStoreButton_Click" />
+                <Button x:Name="RefreshButton" Content="{DynamicResource LOCNiteSteamBtnRefresh}" Padding="12,4" Margin="0,0,6,0" Click="RefreshButton_Click" />
+                <Button x:Name="OpenStoreButton" Content="{DynamicResource LOCNiteSteamBtnStore}" Padding="12,4" Click="OpenStoreButton_Click" />
             </StackPanel>
         </Grid>
 
         <!-- Sub-Tab Navigation -->
         <TabControl Background="Transparent" BorderThickness="0">
             <!-- Patch Notes -->
-            <TabItem Header="Patch Notes">
+            <TabItem Header="{DynamicResource LOCNiteSteamTabPatchNotes}">
                 <StackPanel Margin="0,10,0,0">
                     <TextBlock x:Name="NewsEmptyText" Text="No Steam patch notes loaded yet. Click Refresh to fetch." Foreground="{StaticResource TextMuted}" Margin="4,8" Visibility="Collapsed" />
                     <ItemsControl x:Name="NewsList">
@@ -74,49 +74,75 @@
             </TabItem>
 
             <!-- Tech & Deck -->
-            <TabItem Header="Tech &amp; Deck">
+            <TabItem Header="{DynamicResource LOCNiteSteamTabTech}">
                 <UniformGrid Columns="3" Margin="0,10,0,0">
-                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,8,8">
+                    <Border x:Name="DeckCardBorder" Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,8,8">
                         <StackPanel>
-                            <TextBlock Text="STEAM DECK" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
-                            <TextBlock x:Name="TechDeckText" FontSize="15" FontWeight="Bold" Margin="0,4,0,0" Text="—" />
+                            <TextBlock Text="{DynamicResource LOCNiteSteamCardDeck}" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                            <TextBlock x:Name="TechDeckText" FontSize="15" FontWeight="Bold" Margin="0,6,0,0" Text="—" />
                         </StackPanel>
                     </Border>
-                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4,0,4,8">
+                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="4,0,4,8">
                         <StackPanel>
-                            <TextBlock Text="CONTROLLER" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
-                            <TextBlock x:Name="TechControllerText" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" Text="—" />
+                            <TextBlock Text="{DynamicResource LOCNiteSteamCardController}" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                            <TextBlock x:Name="TechControllerText" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0" Text="—" />
                         </StackPanel>
                     </Border>
-                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="8,0,0,8">
+                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="8,0,0,8">
                         <StackPanel>
-                            <TextBlock Text="FAMILY SHARING" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
-                            <TextBlock x:Name="TechFamilyText" FontSize="15" FontWeight="Bold" Margin="0,4,0,0" Text="—" />
+                            <TextBlock Text="{DynamicResource LOCNiteSteamCardFamily}" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                            <TextBlock x:Name="TechFamilyText" FontSize="15" FontWeight="Bold" Margin="0,6,0,0" Text="—" />
                         </StackPanel>
                     </Border>
-                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,8,0">
+                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,8,0">
                         <StackPanel>
-                            <TextBlock Text="STEAM CLOUD" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
-                            <TextBlock x:Name="TechCloudText" FontSize="15" FontWeight="Bold" Margin="0,4,0,0" Text="—" />
+                            <TextBlock Text="{DynamicResource LOCNiteSteamCardCloud}" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                            <TextBlock x:Name="TechCloudText" FontSize="15" FontWeight="Bold" Margin="0,6,0,0" Text="—" />
                         </StackPanel>
                     </Border>
-                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4,0,4,0">
+                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="4,0,4,0">
                         <StackPanel>
-                            <TextBlock Text="FEATURES" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
-                            <TextBlock x:Name="TechFeaturesText" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" Text="—" />
+                            <TextBlock Text="{DynamicResource LOCNiteSteamCardFeatures}" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <ItemsControl x:Name="TechFeaturesPills">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#22FFFFFF" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="5" Padding="7,2" Margin="0,0,5,5">
+                                            <TextBlock Text="{Binding}" FontSize="11" FontWeight="SemiBold" Foreground="#E2E8F0" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Border>
-                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="8,0,0,0">
+                    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="8,0,0,0">
                         <StackPanel>
-                            <TextBlock Text="ANTI-CHEAT / MULTIPLAYER" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
-                            <TextBlock x:Name="TechCategoriesText" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" Text="—" />
+                            <TextBlock Text="{DynamicResource LOCNiteSteamCardMultiplayer}" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <ItemsControl x:Name="TechCategoriesPills">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#2238BDF8" BorderBrush="#4438BDF8" BorderThickness="1" CornerRadius="5" Padding="7,2" Margin="0,0,5,5">
+                                            <TextBlock Text="{Binding}" FontSize="11" FontWeight="SemiBold" Foreground="#BAE6FD" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Border>
                 </UniformGrid>
             </TabItem>
 
             <!-- Reviews & Trend -->
-            <TabItem Header="Reviews &amp; Trend">
+            <TabItem Header="{DynamicResource LOCNiteSteamTabReviews}">
                 <StackPanel Margin="0,10,0,0">
                     <Border x:Name="TrendWarningBanner" Background="#3B1D22" BorderBrush="#F87171" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10" Visibility="Collapsed">
                         <TextBlock x:Name="TrendWarningText" Foreground="#FCA5A5" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -124,14 +150,14 @@
                     <UniformGrid Columns="2" Margin="0,0,0,10">
                         <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,6,0">
                             <StackPanel>
-                                <TextBlock Text="ALL-TIME REVIEWS" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                                <TextBlock Text="{DynamicResource LOCNiteSteamCardAllTime}" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
                                 <TextBlock x:Name="OverallReviewScoreText" FontSize="17" FontWeight="Bold" Margin="0,4,0,0" Text="—" />
                                 <TextBlock x:Name="OverallReviewCountsText" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0" Text="—" />
                             </StackPanel>
                         </Border>
                         <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="6,0,0,0">
                             <StackPanel>
-                                <TextBlock Text="RECENT (30 DAYS)" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                                <TextBlock Text="{DynamicResource LOCNiteSteamCardRecent}" FontSize="11" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
                                 <TextBlock x:Name="RecentReviewScoreText" FontSize="17" FontWeight="Bold" Margin="0,4,0,0" Text="—" />
                                 <TextBlock x:Name="RecentReviewCountsText" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0" Text="—" />
                             </StackPanel>
@@ -153,7 +179,7 @@
             </TabItem>
 
             <!-- Workshop Mods -->
-            <TabItem Header="Workshop Mods">
+            <TabItem Header="{DynamicResource LOCNiteSteamTabWorkshop}">
                 <StackPanel Margin="0,10,0,0">
                     <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
                         <TextBlock x:Name="WorkshopSummaryText" FontSize="13" FontWeight="SemiBold" Text="No local Steam Workshop mods detected." />
