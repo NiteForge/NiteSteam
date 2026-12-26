@@ -49,6 +49,24 @@ namespace NiteSteam.Controls
                 ClearDisplay();
                 RefreshButton.IsEnabled = true;
                 OpenStoreButton.IsEnabled = true;
+                _ = AutoLoadOnDemandAsync(newContext);
+            }
+        }
+
+        private async Task AutoLoadOnDemandAsync(Game target)
+        {
+            try
+            {
+                SteamGameData data = await _plugin.Database.RefreshSingleGameAsync(target, _plugin.SettingsViewModel.Settings, force: false);
+                if (data != null && _currentGame?.Id == target.Id)
+                {
+                    RenderData(data);
+                    _plugin.UpdateThemeBindings(target);
+                }
+            }
+            catch
+            {
+                // Keep UI resilient on network failure.
             }
         }
 

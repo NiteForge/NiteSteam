@@ -260,8 +260,11 @@ namespace NiteSteam.Services
             }
         }
 
+        private static readonly SemaphoreSlim StoreReviewsGate = new SemaphoreSlim(2, 2);
+
         /// <summary>
         /// Module 2: Fetch overall + recent 30-day Steam review summary and top helpful user reviews.
+        /// Uses 2 requests (overall+top combined, plus 30-day trend) with polite concurrency limiting.
         /// </summary>
         public async Task<SteamReviewSummary> FetchReviewsAsync(
             uint appId,
@@ -269,20 +272,12 @@ namespace NiteSteam.Services
             int topCount = 5,
             CancellationToken ct = default)
         {
+            await StoreReviewsGate.WaitAsync(ct).ConfigureAwait(false);
             try
             {
-                string overallUrl = $"https://store.steampowered.com/appreviews/{appId}?json=1&language=all&filter=all&num_per_page=0&purchase_type=all";
-                string topUrl = $"https://store.steampowered.com/appreviews/{appId}?json=1&language={Uri.EscapeDataString(steamLanguage)}&filter=all&num_per_page={topCount}&purchase_type=all";
-                string recentUrl = $"https://store.steampowered.com/appreviews/{appId}?json=1&language=all&filter=recent&day_range=30&num_per_page=0&purchase_type=all";
-
-                Task<JObject> overallTask = GetJsonObjectAsync(overallUrl, ct);
-                Task<JObject> topTask = GetJsonObjectAsync(topUrl, ct);
-                Task<JObject> recentTask = GetJsonObjectAsync(recentUrl, ct);
-
-                await Task.WhenAll(overallTask, topTask, recentTask).ConfigureAwait(false);
-
-                JObject overallRoot = overallTask.Result;
-                JToken qSummary = overallRoot?["query_summary"];
+                string combinedUrl = $"https://store.steampowered.com/appreviews/{appId}?json=1&language={Uri.EscapeDataString(steamLanguage)}&filter=all&num_per_page={topCount}&purchase_type=all";
+                JObject combinedRoot = await GetJsonObjectAsync(combinedUrl, ct).ConfigureAwait(false);
+                JToken qSummary = combinedRoot?["query_summary"];
                 if (qSummary == null)
                     return null;
 
@@ -294,16 +289,7 @@ namespace NiteSteam.Services
                     ScoreDescription = qSummary["review_score_desc"]?.Value<string>() ?? string.Empty
                 };
 
-                JToken rSummary = recentTask.Result?["query_summary"];
-                if (rSummary != null && (rSummary["total_reviews"]?.Value<int>() ?? 0) >= 10)
-                {
-                    summary.RecentPositive = rSummary["total_positive"]?.Value<int>() ?? 0;
-                    summary.RecentNegative = rSummary["total_negative"]?.Value<int>() ?? 0;
-                    summary.RecentTotal = rSummary["total_reviews"]?.Value<int>() ?? 0;
-                    summary.RecentScoreDescription = rSummary["review_score_desc"]?.Value<string>() ?? string.Empty;
-                }
-
-                JArray reviewsArr = topTask.Result?["reviews"] as JArray;
+                JArray reviewsArr = combinedRoot?["reviews"] as JArray;
                 if (reviewsArr != null)
                 {
                     foreach (JToken rev in reviewsArr)
@@ -322,6 +308,22 @@ namespace NiteSteam.Services
                     }
                 }
 
+                // Only fetch 30-day trend when the game has enough reviews to be meaningful
+                if (summary.TotalReviews >= 50)
+                {
+                    await Task.Delay(120, ct).ConfigureAwait(false);
+                    string recentUrl = $"https://store.steampowered.com/appreviews/{appId}?json=1&language=all&filter=recent&day_range=30&num_per_page=0&purchase_type=all";
+                    JObject recentRoot = await GetJsonObjectAsync(recentUrl, ct).ConfigureAwait(false);
+                    JToken rSummary = recentRoot?["query_summary"];
+                    if (rSummary != null && (rSummary["total_reviews"]?.Value<int>() ?? 0) >= 10)
+                    {
+                        summary.RecentPositive = rSummary["total_positive"]?.Value<int>() ?? 0;
+                        summary.RecentNegative = rSummary["total_negative"]?.Value<int>() ?? 0;
+                        summary.RecentTotal = rSummary["total_reviews"]?.Value<int>() ?? 0;
+                        summary.RecentScoreDescription = rSummary["review_score_desc"]?.Value<string>() ?? string.Empty;
+                    }
+                }
+
                 return summary;
             }
             catch (OperationCanceledException)
@@ -332,6 +334,10 @@ namespace NiteSteam.Services
             {
                 Logger.Warn(ex, $"NiteSteam: FetchReviewsAsync failed for appId {appId}.");
                 return null;
+            }
+            finally
+            {
+                StoreReviewsGate.Release();
             }
         }
 
@@ -557,7 +563,9 @@ namespace NiteSteam.Services
                 if (!resp.IsSuccessStatusCode)
                     return null;
                 string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
-                return string.IsNullOrWhiteSpace(body) ? null : JObject.Parse(body);
+                if (string.IsNullOrWhiteSpace(body) || body.TrimStart().StartsWith("<", StringComparison.Ordinal))
+                    return null;
+                return JObject.Parse(body);
             }
         }
 

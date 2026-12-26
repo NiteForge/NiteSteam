@@ -185,8 +185,9 @@ namespace NiteSteam
         public void UpdateThemeBindings(Game game)
         {
             NiteSteamSettings s = SettingsViewModel.Settings;
+            bool isSteamGame = NiteSteamDatabase.TryGetSteamAppId(game, out _);
             SteamGameData data = game != null ? Database.GetCached(game.Id) : null;
-            if (data == null)
+            if (!isSteamGame && data == null)
             {
                 s.HasData = false;
                 s.ReviewSummaryBadge = string.Empty;
@@ -197,8 +198,19 @@ namespace NiteSteam
                 return;
             }
 
-            NiteSteamDatabase.ComputeNewPatchFlag(game, data);
+            // Always show the NiteSteam tab for Steam games (NiteSteamHubControl auto-fetches on demand!)
             s.HasData = true;
+            if (data == null)
+            {
+                s.ReviewSummaryBadge = string.Empty;
+                s.PlayersBadge = string.Empty;
+                s.DeckBadge = string.Empty;
+                s.WorkshopBadge = string.Empty;
+                s.HasNewPatchBadge = false;
+                return;
+            }
+
+            NiteSteamDatabase.ComputeNewPatchFlag(game, data);
             s.ReviewSummaryBadge = data.Reviews != null && data.Reviews.TotalReviews > 0
                 ? $"{data.Reviews.PositivePercent}% {data.Reviews.ScoreDescription}"
                 : string.Empty;
